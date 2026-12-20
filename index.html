@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>考完試啦！後院燒書療癒物語</title>
+<style>
+:root{font-family:"Microsoft JhengHei",system-ui,sans-serif;color:#3f2414;--cream:#fff5e4;--wood:#b87b4b}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#e9b782}#game{display:block;width:100%;height:100%}#hud{position:fixed;inset:14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:12px}.card{background:#fff5e4ed;border:2px solid var(--wood);border-radius:15px;padding:12px 16px;box-shadow:0 6px 20px #482a1840}.stats{width:min(355px,72vw);font-weight:800}.row{display:flex;justify-content:space-between;gap:12px;margin:4px 0}.track{height:11px;border-radius:20px;background:#e6cdb0;overflow:hidden}.fill{height:100%;width:0;background:linear-gradient(90deg,#df4820,#ffd046);transition:width .2s}.actions{display:flex;gap:8px;pointer-events:auto}.btn{border:2px solid var(--wood);border-radius:11px;background:var(--cream);color:#3f2414;font-family:inherit;font-size:14px;font-weight:700;padding:9px 13px;cursor:pointer;box-shadow:0 5px 16px #482a1833}.btn:hover{filter:brightness(1.04)}.primary{background:linear-gradient(#eb6a2b,#c94114);color:white;border-color:#8c2808}.modal-bg{position:fixed;inset:0;background:#2e180c88;display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}.modal-bg.hidden{display:none}.modal{width:min(500px,100%);max-height:90vh;overflow:auto;background:var(--cream);border:3px solid var(--wood);border-radius:20px;padding:24px;box-shadow:0 20px 50px #2d160a66}.modal h1,.modal h2{margin:0 0 12px}.modal p{line-height:1.75}.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:14px}.setting-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid #dfc098}.setting-row input[type=range]{width:48%}.setting-row input[type=checkbox]{width:20px;height:20px}.bind-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0}.bind-row button{min-width:82px}.tip{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);max-width:92vw;padding:9px 15px;border-radius:30px;background:#3f2010df;color:var(--cream);font-weight:700;text-align:center;pointer-events:none}.toast{position:fixed;top:28%;left:50%;transform:translate(-50%,-50%);color:#ffe277;font-size:20px;font-weight:900;text-shadow:0 2px 8px #321b0f;pointer-events:none;opacity:0;transition:opacity .2s}.toast.show{opacity:1}@media(max-width:640px){#hud{inset:8px}.card{padding:9px;font-size:12px}.actions{flex-direction:column}.btn{font-size:12px}.tip{font-size:12px}}
+
+.help-modal{background:#39231235;opacity:1;transition:opacity .22s ease;z-index:8}
+.help-modal.is-closing{opacity:0;pointer-events:none}
+.help-card{width:min(460px,100%);max-height:90vh;overflow:auto;background:#fff7e9f2;border:2px solid #d99150;border-radius:22px;padding:24px;box-shadow:0 14px 38px #56321e55}
+.help-card h1{font-size:clamp(22px,5vw,29px);color:#60351d;margin:0 0 10px}
+.help-card .story{margin:0 0 16px;line-height:1.65;color:#65432c}
+.help-list{list-style:none;padding:0;margin:0;display:grid;gap:7px}
+.help-list li{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;padding:8px 10px;border-radius:11px;background:#f4dfc6a8;line-height:1.5;font-size:14px}
+.help-list .icon{font-size:19px;text-align:center}
+.help-list b{color:#773e1d}
+.help-card .modal-actions{margin-top:18px}
+.help-card .primary{width:100%;font-size:18px;padding:12px 16px;border-radius:13px}
+@media(prefers-reduced-motion:reduce){.help-modal{transition:none}}
+</style></head><body>
+<canvas id="game"></canvas><div id="hud"><div class="card stats"><div class="row"><span>🔥 後院燒書療癒物語</span><span>🪙 <b id="coins">0</b></span></div><div class="row"><span id="level-label">第 1 關 · 金幣 1×</span><span>清理進度</span><span id="progress">0 / 800</span></div><div class="track"><div id="fill" class="fill"></div></div><div class="row"><span>🎒 書袋</span><span id="bag">0 / 40</span></div></div><div class="actions"><button class="btn" id="camera">📷 視角 [V]</button><button class="btn" id="lock-view">🔒 鎖定視角 [L]</button><button class="btn" id="help-open">❓ 說明</button><button class="btn" id="settings-open">⚙ 設定</button></div></div><div class="tip" id="tip">WASD 移動／第一人稱 A、D 轉向・右鍵拖曳轉視角・左鍵掃書・E 撿書／投入營火・V 切換視角</div><div id="toast" class="toast"></div>
+<div id="complete" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="complete-title" style="background:#2e180c44">
+<div class="modal" style="text-align:center">
+<h1 id="complete-title">🔥 實驗證實：知識就是熱能！</h1>
+<p id="complete-stats" style="font-weight:800"></p>
+<p>經過你的不懈努力，微積分與原文書已發揮這輩子最大的價值——讓你這個冬天不會冷死！</p>
+<p id="next-level-info"></p>
+<div class="modal-actions" style="justify-content:center"><button class="btn primary" id="next-level">寒流又來了，再燒一輪</button></div>
+</div></div>
+<div id="pause" class="modal-bg hidden"><div class="modal"><h2>⏸ 已暫停</h2><p>滑鼠已解除鎖定。點擊繼續，或點擊遊戲畫面恢復操作。</p><div class="modal-actions"><button class="btn" id="pause-settings">設定</button><button class="btn primary" id="resume">繼續遊戲</button></div></div></div><div id="help" class="modal-bg help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
+<div class="help-card">
+  <h1 id="help-title">🔥 後院燒書療癒物語</h1>
+  <p class="story">寒流來襲、期末考剛結束！與其讓厚重的微積分與原文書在書架上生灰，不如通通掃進後院營火堆，將知識轉化為最溫暖的天然暖氣！</p>
+  <ul class="help-list">
+    <li><span class="icon">⌨️</span><span><b>WASD / 方向鍵</b>　移動角色。第一人稱下 A / D 可左右轉彎。</span></li>
+    <li><span class="icon">🖱️</span><span><b>滑鼠左鍵</b>　揮動木耙，把書本掃飛並集中推向營火。</span></li>
+    <li><span class="icon">📚</span><span><b>E 鍵</b>　將腳邊書本撿進書袋，上限 40 本。靠近營火再按 E，一口氣投入火堆。</span></li>
+    <li><span class="icon">🎥</span><span><b>右鍵拖曳 / L 鍵</b>　自由轉動視角。L 鍵可切換滑鼠鎖定模式。</span></li>
+    <li><span class="icon">👁️</span><span><b>V 鍵</b>　隨時切換第一人稱與第三人稱視角。</span></li>
+  </ul>
+  <div class="modal-actions"><button class="btn primary" id="start">🔥 開始生火燒書！</button></div>
+</div></div>
+<div id="settings" class="modal-bg hidden"><div class="modal"><h2>⚙ 遊戲設定</h2><div class="setting-row"><label for="look-sensitivity">鏡頭靈敏度</label><input id="look-sensitivity" type="range" min="0.4" max="2.5" step="0.1" value="1"></div><div class="setting-row"><label for="invert-y">反轉垂直鏡頭</label><input id="invert-y" type="checkbox"></div><div class="setting-row"><label for="motion-comfort">舒適鏡頭（平滑轉動）</label><input id="motion-comfort" type="checkbox" checked></div><h3>畫面與輔助</h3><div class="setting-row"><label for="color-mode">色覺模式</label><select id="color-mode"><option value="off">關閉</option><option value="protanopia">紅色弱色彩濾鏡</option><option value="deuteranopia">綠色弱色彩濾鏡</option><option value="tritanopia">藍黃色弱色彩濾鏡</option></select></div><h3>自訂開局</h3><div class="setting-row"><label for="start-money">初始金幣</label><input id="start-money" type="range" min="0" max="500" step="25" value="0"><span id="start-money-value">0</span></div><div class="setting-row"><label for="income-multiplier">燃燒金幣倍率</label><select id="income-multiplier"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="3">3×</option></select></div><h3>音效</h3><div class="setting-row"><label for="master-volume">整體音量</label><input id="master-volume" type="range" min="0" max="1" step="0.05" value="0.7"></div><div class="setting-row"><label for="sfx-volume">音效音量</label><input id="sfx-volume" type="range" min="0" max="1" step="0.05" value="0.8"></div><h3>按鍵設定</h3><div id="keybind-list"></div><p id="bind-hint">點按右側按鈕，再按下要指定的新按鍵。</p><div class="modal-actions"><button class="btn" id="settings-close">關閉</button></div></div></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+let BOOK_COUNT=800,level=1,levelElapsed=0,coinRemainder=0;
+import * as THREE from 'three';
+const canvas=document.querySelector('#game'),renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xefb986);scene.fog=new THREE.Fog(0xefb986,30,58);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,100);camera.rotation.order='YXZ';scene.add(camera);const hemi=new THREE.HemisphereLight(0xffe8c8,0x607044,2);scene.add(hemi);const sun=new THREE.DirectionalLight(0xffd29b,3);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-22;sun.shadow.camera.right=22;sun.shadow.camera.top=22;sun.shadow.camera.bottom=-22;scene.add(sun);
+const mat=(color,roughness=.88)=>new THREE.MeshStandardMaterial({color,roughness,flatShading:true});const yard=new THREE.Group();scene.add(yard);const floor=new THREE.Mesh(new THREE.PlaneGeometry(42,42),mat(0x829446));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;yard.add(floor);
+const firePos=new THREE.Vector3(9,0,-9), fireCollisionRadius=2.15;
+function resolveFireCollision(){
+  const dx=playerPos.x-firePos.x,dz=playerPos.z-firePos.z,dist=Math.hypot(dx,dz);
+  if(dist>=fireCollisionRadius)return;
+  const nx=dist>0?dx/dist:0,nz=dist>0?dz/dist:1;
+  const x=firePos.x+nx*fireCollisionRadius,z=firePos.z+nz*fireCollisionRadius;
+  if(Math.abs(x)<=playerBound&&Math.abs(z)<=playerBound){playerPos.x=x;playerPos.z=z;return}
+  // At the corner, choose the closest intersection of the circle and the player bounds.
+  let bestX=playerPos.x,bestZ=playerPos.z,bestDist=Infinity;
+  function consider(cx,cz){
+    if(Math.abs(cx)>playerBound+1e-6||Math.abs(cz)>playerBound+1e-6)return;
+    const d=(cx-playerPos.x)**2+(cz-playerPos.z)**2;
+    if(d<bestDist){bestDist=d;bestX=cx;bestZ=cz}
+  }
+  for(const edge of [-playerBound,playerBound]){
+    const xGap=fireCollisionRadius**2-(edge-firePos.x)**2;
+    if(xGap>=0){const d=Math.sqrt(xGap);consider(edge,firePos.z+d);consider(edge,firePos.z-d)}
+    const zGap=fireCollisionRadius**2-(edge-firePos.z)**2;
+    if(zGap>=0){const d=Math.sqrt(zGap);consider(firePos.x+d,edge);consider(firePos.x-d,edge)}
+  }
+  playerPos.x=bestX;playerPos.z=bestZ;
+}
+const groundPatch=new THREE.Mesh(new THREE.CircleGeometry(2.15,20),mat(0xb5a489));groundPatch.rotation.x=-Math.PI/2;groundPatch.position.set(firePos.x,.015,firePos.z);yard.add(groundPatch);
+const FENCE_POS=11, playerBound=FENCE_POS-.8, bookBound=FENCE_POS-.6;
+const fenceMat=mat(0x895837);
+function fencePiece(geometry,x,y,z){
+  const piece=new THREE.Mesh(geometry,fenceMat);piece.position.set(x,y,z);piece.castShadow=true;piece.receiveShadow=true;yard.add(piece);
+}
+const postGeo=new THREE.BoxGeometry(.28,1.35,.28), railX=new THREE.BoxGeometry(2.04,.12,.14), railZ=new THREE.BoxGeometry(.14,.12,2.04);
+for(let i=-FENCE_POS;i<=FENCE_POS;i+=2){
+  for(const z of [-FENCE_POS,FENCE_POS])fencePiece(postGeo,i,.675,z);
+  if(i>-FENCE_POS&&i<FENCE_POS)for(const x of [-FENCE_POS,FENCE_POS])fencePiece(postGeo,x,.675,i);
+  if(i<FENCE_POS)for(const y of [.42,.91]){
+    for(const z of [-FENCE_POS,FENCE_POS])fencePiece(railX,i+1,y,z);
+    for(const x of [-FENCE_POS,FENCE_POS])fencePiece(railZ,x,y,i+1);
+  }
+}
+function resolveFenceCollision(b){
+  if(b.x>bookBound){b.x=bookBound-.15;b.vx=-Math.abs(b.vx)*.75-1.2}
+  else if(b.x< -bookBound){b.x=-bookBound+.15;b.vx=Math.abs(b.vx)*.75+1.2}
+  if(b.z>bookBound){b.z=bookBound-.15;b.vz=-Math.abs(b.vz)*.75-1.2}
+  else if(b.z< -bookBound){b.z=-bookBound+.15;b.vz=Math.abs(b.vz)*.75+1.2}
+}
+for(let i=0;i<22;i++){const x=((i*47)%37)-18,z=((i*71)%37)-18;if(Math.hypot(x,z)<12)continue;const tree=new THREE.Group();tree.position.set(x,0,z);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.32,1.7,7),mat(0x704528));trunk.position.y=.85;trunk.castShadow=true;tree.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1+(i%3)*.18,1),mat([0xd86c27,0xe5922d,0xb4552e][i%3]));crown.position.y=2.2;crown.castShadow=true;tree.add(crown);yard.add(tree)}
+// Stone fire pit at the collection area.
+const fireGroup=new THREE.Group();fireGroup.position.copy(firePos);yard.add(fireGroup);
+const stoneMats=[mat(0x45464a),mat(0x55565a),mat(0x383b40)];
+for(let i=0;i<16;i++){
+  const angle=i*Math.PI*2/16, rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.3,0),stoneMats[i%3]);
+  rock.position.set(Math.cos(angle)*1.72,.22,Math.sin(angle)*1.72);
+  rock.scale.set(1.1+(i%3)*.08,.75+(i%2)*.15,1);rock.rotation.y=angle;rock.castShadow=true;rock.receiveShadow=true;fireGroup.add(rock);
+}
+const logMat=mat(0x70452b), logEnd=mat(0xa3764b);
+for(let i=0;i<5;i++){
+  const log=new THREE.Group();log.rotation.y=i*Math.PI*2/5;
+  const wood=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,1.15,7),logMat);
+  wood.rotation.z=Math.PI/2;wood.position.y=.3+i*.035;wood.castShadow=true;log.add(wood);
+  for(const x of [-.575,.575]){const end=new THREE.Mesh(new THREE.CircleGeometry(.115,7),logEnd);end.rotation.y=x>0?Math.PI/2:-Math.PI/2;end.position.set(x,.3+i*.035,0);log.add(end)}
+  fireGroup.add(log);
+}
+const fire=new THREE.Group();fire.position.y=.42;fireGroup.add(fire);
+for(let i=0;i<7;i++){
+  const angle=i*Math.PI*2/7, flame=new THREE.Mesh(new THREE.ConeGeometry(.24+(i%2)*.04,.85+(i%3)*.24,5),
+    new THREE.MeshStandardMaterial({color:[0xff6820,0xff9327,0xffb634][i%3],emissive:0xe83b08,emissiveIntensity:1.1,flatShading:true}));
+  flame.position.set(Math.cos(angle)*.28,.43+(i%3)*.1,Math.sin(angle)*.28);flame.rotation.z=Math.sin(angle)*.15;fire.add(flame);
+}
+const flameCore=new THREE.Mesh(new THREE.ConeGeometry(.25,1.18,6),new THREE.MeshBasicMaterial({color:0xffdd62}));
+flameCore.position.y=.59;fire.add(flameCore);
+const fireLight=new THREE.PointLight(0xff842e,3,12);fireLight.position.y=1.7;fireGroup.add(fireLight);
+const FIRE_RADIUS=2.3, FIRE_PULL_RADIUS=2.8, BURN_DURATION=.65;
+const particleGeo=new THREE.IcosahedronGeometry(1,0);
+const sparkMat=new THREE.MeshBasicMaterial({color:0xff6824}), smokeMat=new THREE.MeshStandardMaterial({color:0x777477,flatShading:true});
+const fireParticles=Array.from({length:160},(_,i)=>{
+  const smoke=i%3===0, mesh=new THREE.Mesh(particleGeo,smoke?smokeMat:sparkMat);
+  mesh.visible=false;yard.add(mesh);return {mesh,smoke,life:0,velocity:new THREE.Vector3()};
+});
+function emitEmbers(count=8){
+  let emitted=0;
+  for(const p of fireParticles){
+    if(p.life>0)continue;
+    p.life=p.smoke?1.5:.85;p.maxLife=p.life;p.mesh.visible=true;
+    p.mesh.position.set(firePos.x+(Math.random()-.5)*.7,.9+Math.random()*.4,firePos.z+(Math.random()-.5)*.7);
+    p.velocity.set((Math.random()-.5)*1.8,1.4+Math.random()*2.1,(Math.random()-.5)*1.8);
+    if(++emitted>=count)break;
+  }
+}
+// A separate burst of gold and orange sparks celebrates each completed level.
+const celebrationCount=120, celebrationMesh=new THREE.InstancedMesh(particleGeo,new THREE.MeshBasicMaterial({color:0xffffff}),celebrationCount);
+celebrationMesh.frustumCulled=false;celebrationMesh.visible=false;yard.add(celebrationMesh);
+const celebrationDummy=new THREE.Object3D();
+const celebrationBits=Array.from({length:celebrationCount},(_,i)=>{
+  celebrationMesh.setColorAt(i,new THREE.Color(i%3===0?0xff5721: i%3===1?0xffad26:0xffdf70));
+  return {pos:new THREE.Vector3(),vel:new THREE.Vector3(),life:0,maxLife:0};
+});
+function celebrateFire(){
+  celebrationMesh.visible=true;
+  for(const p of celebrationBits){
+    const a=Math.random()*Math.PI*2,r=Math.random()*2.2;
+    p.pos.set(firePos.x+(Math.random()-.5)*.6,1.2+Math.random()*.5,firePos.z+(Math.random()-.5)*.6);
+    p.vel.set(Math.cos(a)*r,3.5+Math.random()*4.5,Math.sin(a)*r);
+    p.life=p.maxLife=1.5+Math.random()*1.3;
+  }
+}
+function updateCelebration(dt){
+  if(!celebrationMesh.visible)return;
+  let alive=false;
+  for(let i=0;i<celebrationBits.length;i++){
+    const p=celebrationBits[i];p.life=Math.max(0,p.life-dt);
+    if(p.life>0){
+      alive=true;p.vel.y-=6.5*dt;p.pos.addScaledVector(p.vel,dt);
+      celebrationDummy.position.copy(p.pos);celebrationDummy.scale.setScalar(.045*Math.min(1,p.life/.6));
+    }else celebrationDummy.scale.setScalar(0);
+    celebrationDummy.updateMatrix();celebrationMesh.setMatrixAt(i,celebrationDummy.matrix);
+  }
+  celebrationMesh.instanceMatrix.needsUpdate=true;celebrationMesh.visible=alive;
+}
+function updateFireParticles(dt){
+  for(const p of fireParticles){
+    if(p.life<=0)continue;
+    p.life=Math.max(0,p.life-dt);p.mesh.visible=p.life>0;if(!p.life)continue;
+    p.mesh.position.addScaledVector(p.velocity,dt);p.velocity.y+=(p.smoke?.4:-3)*dt;
+    const age=1-p.life/p.maxLife, size=p.smoke?(.09+age*.18):.045;
+    p.mesh.scale.setScalar(size*(1-age));
+  }
+}
+// Player model.
+const playerMesh=new THREE.Group();yard.add(playerMesh);const body=new THREE.Mesh(new THREE.CapsuleGeometry(.3,.7,4,8),mat(0x3b6681));body.position.y=.82;body.castShadow=true;playerMesh.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),mat(0xf1c7a3));head.position.y=1.52;head.castShadow=true;playerMesh.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.28,12,8,0,Math.PI*2,0,Math.PI*.55),mat(0x30241e));hair.position.y=1.58;playerMesh.add(hair);const strawMat=mat(0xd2a45a);const hatBrim=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.07,18),strawMat);hatBrim.position.y=1.82;playerMesh.add(hatBrim);const hatCrown=new THREE.Mesh(new THREE.CylinderGeometry(.22,.27,.28,14),strawMat);hatCrown.position.y=1.98;hatCrown.castShadow=true;playerMesh.add(hatCrown);const hatBand=new THREE.Mesh(new THREE.TorusGeometry(.245,.025,6,16),mat(0x8a5730));hatBand.rotation.x=Math.PI/2;hatBand.position.y=1.91;playerMesh.add(hatBand);const eyeMat=new THREE.MeshBasicMaterial({color:0x30241e});for(const ex of [-.085,.085]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),eyeMat);eye.position.set(ex,1.54,.245);playerMesh.add(eye)}const nose=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),mat(0xd99c78));nose.position.set(0,1.465,.265);playerMesh.add(nose);const legs=[];for(const x of [-.15,.15]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.15,.48,.18),mat(0x343940));leg.position.set(x,.25,0);leg.castShadow=true;playerMesh.add(leg);legs.push(leg)}
+// One cover geometry: two boards joined by the spine.
+function coverGeometry(){
+  const pieces=[new THREE.BoxGeometry(.28,.018,.36).translate(0,.051,0),
+    new THREE.BoxGeometry(.28,.018,.36).translate(0,-.051,0),
+    new THREE.BoxGeometry(.022,.09,.36).translate(-.129,0,0)];
+  const geometry=new THREE.BufferGeometry();
+  for(const name of ['position','normal','uv']){
+    const arrays=pieces.map(piece=>piece.toNonIndexed().getAttribute(name));
+    const size=arrays[0].itemSize, data=new Float32Array(arrays.reduce((n,a)=>n+a.array.length,0));
+    let offset=0;for(const attr of arrays){data.set(attr.array,offset);offset+=attr.array.length}
+    geometry.setAttribute(name,new THREE.BufferAttribute(data,size));
+  }
+  pieces.forEach(piece=>piece.dispose());return geometry;
+}
+const bookColors=[0xb74330,0x315e8a,0x3d764c,0xd9a12c,0x754786];
+let covers=new THREE.InstancedMesh(coverGeometry(),mat(0xffffff),BOOK_COUNT);
+const pageGeometry=new THREE.BoxGeometry(.255,.084,.33).translate(.018,0,0);
+let pages=new THREE.InstancedMesh(pageGeometry,mat(0xf4efe6),BOOK_COUNT);
+for(const mesh of [covers,pages]){mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;yard.add(mesh)}
+const books=[];
+function populateBooks(){
+  books.length=0;
+  for(let i=0;i<BOOK_COUNT;i++){
+    let x,z;do{x=(Math.random()*2-1)*9.6;z=(Math.random()*2-1)*9.6}while(Math.hypot(x-firePos.x,z-firePos.z)<FIRE_PULL_RADIUS||Math.hypot(x,z-5)>12);
+    const baseY=.04+Math.random()*.03;
+    const m=new THREE.Object3D();m.position.set(x,baseY,z);m.rotation.y=Math.random()*Math.PI;
+    covers.setColorAt(i,new THREE.Color(bookColors[i%bookColors.length]));pages.setColorAt(i,new THREE.Color(0xffffff));
+    books.push({mesh:m,x,z,origX:x,origZ:z,active:true,baseY,y:baseY,vx:0,vy:0,vz:0,rotSpeedX:0,rotSpeedZ:0,burning:false,burnTime:0,pushCooldown:0,index:i});
+  }
+  covers.instanceColor.needsUpdate=true;pages.instanceColor.needsUpdate=true;
+}
+function resizeBookMeshes(){
+  const oldCovers=covers,oldPages=pages;
+  covers=new THREE.InstancedMesh(oldCovers.geometry,oldCovers.material,BOOK_COUNT);
+  pages=new THREE.InstancedMesh(oldPages.geometry,oldPages.material,BOOK_COUNT);
+  for(const mesh of [covers,pages]){
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;yard.add(mesh);
+  }
+  yard.remove(oldCovers,oldPages);oldCovers.dispose();oldPages.dispose();
+}
+populateBooks();
+// Separate nearby grounded books using a spatial grid.
+const separationRadius=.38, separationGrid=new Map();
+function separateBooks(dt){
+  separationGrid.clear();
+  const grounded=[];
+  const cellKey=(x,z)=>x*128+z;
+  for(const b of books){
+    if(!b.active||b.burning||b.y>b.baseY+.025||b.vy>0)continue;
+    const cx=Math.floor(b.x/separationRadius),cz=Math.floor(b.z/separationRadius),key=cellKey(cx,cz);
+    if(!separationGrid.has(key))separationGrid.set(key,[]);
+    separationGrid.get(key).push(b);grounded.push(b);
+  }
+  const correctionRate=1-Math.exp(-9*dt);
+  for(const a of grounded){
+    const cx=Math.floor(a.x/separationRadius),cz=Math.floor(a.z/separationRadius);
+    for(let ox=-1;ox<=1;ox++)for(let oz=-1;oz<=1;oz++){
+      const neighbors=separationGrid.get(cellKey(cx+ox,cz+oz));if(!neighbors)continue;
+      for(const b of neighbors){
+        if(b.index<=a.index)continue;
+        let dx=b.x-a.x,dz=b.z-a.z,dist=Math.hypot(dx,dz);
+        if(dist>=separationRadius)continue;
+        if(dist<1e-6){const angle=(a.index*73+b.index*37)*2.39996;dx=Math.cos(angle);dz=Math.sin(angle);dist=0}
+        else{dx/=dist;dz/=dist}
+        const overlap=separationRadius-dist, correction=overlap*correctionRate*.5, impulse=overlap*6*dt;
+        a.x-=dx*correction;a.z-=dz*correction;b.x+=dx*correction;b.z+=dz*correction;
+        a.vx-=dx*impulse;a.vz-=dz*impulse;b.vx+=dx*impulse;b.vz+=dz*impulse;
+        const twist=(Math.random()-.5)*overlap*dt*3;
+        a.mesh.rotation.y+=twist;b.mesh.rotation.y-=twist*.7;
+      }
+    }
+  }
+  for(const b of grounded){resolveFenceCollision(b);b.mesh.position.x=b.x;b.mesh.position.z=b.z}
+}
+const hiddenBookMatrix=new THREE.Matrix4().makeScale(0,0,0);
+function syncBooks(){
+  for(const b of books){
+    if(b.active)b.mesh.updateMatrix();
+    const matrix=b.active?b.mesh.matrix:hiddenBookMatrix;
+    covers.setMatrixAt(b.index,matrix);pages.setMatrixAt(b.index,matrix);
+  }
+  covers.instanceMatrix.needsUpdate=true;pages.instanceMatrix.needsUpdate=true;
+}
+syncBooks();
+const rakeWood=mat(0x8b5b35),rakeMetal=mat(0x584437);
+function createRakeGroup(){
+  const group=new THREE.Group();
+  const handle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,1.4,8),rakeWood);
+  handle.rotation.x=Math.PI/2;handle.position.z=-.7;handle.castShadow=true;group.add(handle);
+  const head=new THREE.Group();head.name='rakeHead';head.position.set(0,0,-1.4);group.add(head);
+  const bar=new THREE.Mesh(new THREE.BoxGeometry(.9,.10,.13),rakeMetal);
+  bar.name='rakeHeadBar';bar.castShadow=true;head.add(bar);
+  for(let i=0;i<7;i++){
+    const tooth=new THREE.Mesh(new THREE.BoxGeometry(.045,.25,.055),rakeMetal);
+    tooth.position.set(-.39+i*.13,-.125,0);tooth.castShadow=true;head.add(tooth);
+  }
+  return group;
+}
+// Keep the head level and the teeth pointing down as the handle pitches.
+const rakeWorldQ=new THREE.Quaternion(),headWorldQ=new THREE.Quaternion();
+const rakeDirection=new THREE.Vector3(),worldUp=new THREE.Vector3(0,1,0);
+function orientRakeHead(group){
+  const head=group.getObjectByName('rakeHead');
+  group.getWorldQuaternion(rakeWorldQ);
+  rakeDirection.set(0,0,-1).applyQuaternion(rakeWorldQ);rakeDirection.y=0;
+  if(rakeDirection.lengthSq()<1e-8)return;
+  const heading=Math.atan2(-rakeDirection.x,-rakeDirection.z);
+  headWorldQ.setFromAxisAngle(worldUp,heading);
+  head.quaternion.copy(rakeWorldQ).invert().multiply(headWorldQ);
+}
+const tpRakeGroup=createRakeGroup(),rake=tpRakeGroup;
+tpRakeGroup.position.set(.38,1.08,.18);tpRakeGroup.rotation.order='YXZ';
+const tpPitch=-Math.asin((1.08-.275)/1.4);
+tpRakeGroup.rotation.set(tpPitch,Math.PI,0,'YXZ');playerMesh.add(tpRakeGroup);
+const rakeHeadMesh=tpRakeGroup.getObjectByName('rakeHeadBar');
+const tpHand=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),mat(0xf1c7a3));
+tpHand.position.copy(tpRakeGroup.position);tpHand.scale.set(.095,.11,.10);playerMesh.add(tpHand);
+function updateThirdPersonRake(pulse){
+  tpRakeGroup.position.set(.38-.07*pulse,1.08,.18-.08*pulse);
+  tpRakeGroup.rotation.set(tpPitch,Math.PI-.34*pulse,0,'YXZ');
+  tpHand.position.copy(tpRakeGroup.position);orientRakeHead(tpRakeGroup);
+}
+const fpRakeGroup=createRakeGroup();fpRakeGroup.visible=false;
+const fpRestPosition=new THREE.Vector3(.40,-.10,-.68);
+const fpRestRotation=new THREE.Euler(-.55,.10,0,'YXZ');
+fpRakeGroup.position.copy(fpRestPosition);fpRakeGroup.rotation.copy(fpRestRotation);
+fpRakeGroup.scale.setScalar(.52);
+const handMat=mat(0xf1c7a3),sleeveMat=mat(0x3b6681);
+for(const [z,side] of [[-.22,1],[-.52,-1]]){
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),handMat);
+  hand.position.set(side*.06,0,z);hand.scale.set(.11,.10,.14);fpRakeGroup.add(hand);
+  const cuff=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.18,4,8),sleeveMat);
+  cuff.position.set(side*.19,-.06,z+.10);cuff.rotation.z=side*.8;fpRakeGroup.add(cuff);
+}
+let viewmodelDepthFrame=-1;
+fpRakeGroup.traverse(obj=>{
+  if(!obj.isMesh)return;
+  obj.material=obj.material.clone();obj.castShadow=false;obj.receiveShadow=false;obj.renderOrder=1000;
+  obj.onBeforeRender=renderer=>{
+    if(viewmodelDepthFrame!==renderer.info.render.frame){
+      renderer.clearDepth();viewmodelDepthFrame=renderer.info.render.frame;
+    }
+  };
+});
+camera.add(fpRakeGroup);
+function updateFirstPersonRake(walking,time){
+  const bobX=walking&&swingTimer<=0?Math.sin(time*5)*.012:0;
+  const bobY=walking&&swingTimer<=0?Math.sin(time*10)*.014:0;
+  let strike=0;
+  if(swingTimer>0){
+    const p=THREE.MathUtils.clamp(1-swingTimer/.25,0,1);
+    const smooth=t=>t*t*(3-2*t);
+    strike=p<.45?smooth(p/.45):1-smooth((p-.45)/.55);
+  }
+  fpRakeGroup.position.copy(fpRestPosition);
+  fpRakeGroup.position.x+=bobX-.10*strike;
+  fpRakeGroup.position.y+=bobY-.025*strike;
+  fpRakeGroup.position.z-=.12*strike;
+  fpRakeGroup.rotation.set(fpRestRotation.x,fpRestRotation.y+.24*strike,bobX*.7,'YXZ');
+  orientRakeHead(fpRakeGroup);
+}
+const playerPos=new THREE.Vector3(0,0,0);let yaw=0,pitch=-.436,viewMode='third',lookDragging=false,lastPointerX=0,lastPointerY=0;const moveSpeed=5,turnSpeed=2.2;const state={coins:0,bag:0,burned:0,capacity:40,scoop:2.4};
+const bindings={forward:'w',backward:'s',left:'a',right:'d',action:'e',camera:'v'},bindingNames={forward:'前進',backward:'後退',left:'左移',right:'右移',action:'撿書／投入營火',camera:'切換視角'};let rebindAction=null;const moveActions=['forward','backward','left','right'],moveKeys=()=>moveActions.map(name=>bindings[name]),cameraSettings={sensitivity:1,invertY:false,motionComfort:true,colorMode:'off',startMoney:0,incomeMultiplier:1,masterVolume:.7,sfxVolume:.8};let audioContext=null;
+const $=s=>document.querySelector(s),ui={help:$('#help'),settings:$('#settings'),pause:$('#pause'),coins:$('#coins'),progress:$('#progress'),fill:$('#fill'),bag:$('#bag'),toast:$('#toast')};let started=false,keys={},last=performance.now(),toastTimer=0;
+function hud(){document.querySelector('#level-label').textContent='第 '+level+' 關 · 金幣 '+(level*cameraSettings.incomeMultiplier)+'×';ui.coins.textContent=state.coins;ui.progress.textContent=`${state.burned} / ${BOOK_COUNT}`;ui.fill.style.width=`${state.burned/BOOK_COUNT*100}%`;ui.bag.textContent=`${state.bag} / ${state.capacity}`}
+function say(t){ui.toast.textContent=t;ui.toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>ui.toast.classList.remove('show'),1300)}
+function toggleView(){viewMode=viewMode==='first'?'third':'first';pitch=THREE.MathUtils.clamp(pitch,viewMode==='first'?-1.35:-1.1,viewMode==='first'?1.35:-.15)}
+function renderBindings(){const host=document.querySelector('#keybind-list');host.replaceChildren();for(const [action,label] of Object.entries(bindingNames)){const row=document.createElement('div');row.className='bind-row';const text=document.createElement('span');text.textContent=label;const button=document.createElement('button');button.className='btn';button.textContent=rebindAction===action?'按下新鍵':bindings[action].toUpperCase();button.addEventListener('click',()=>{rebindAction=action;document.querySelector('#bind-hint').textContent=`請按下「${label}」的新按鍵（方向鍵不能重新綁定）`;renderBindings()});row.append(text,button);host.append(row)}}function sweepBooks(){
+  const forward=new THREE.Vector3(), sweepCenter=new THREE.Vector3();
+  if(viewMode==='third'){
+    forward.set(Math.sin(playerMesh.rotation.y),0,Math.cos(playerMesh.rotation.y)).normalize();
+    rakeHeadMesh.updateWorldMatrix(true,false);
+    rakeHeadMesh.getWorldPosition(sweepCenter);
+  }else{
+    camera.getWorldDirection(forward);forward.y=0;
+    if(forward.lengthSq()<1e-8)return;
+    forward.normalize();sweepCenter.copy(playerPos).addScaledVector(forward,1.4);
+  }
+  const nearFence=Math.max(Math.abs(playerPos.x),Math.abs(playerPos.z))>bookBound-1.6;
+  const sweepRadius=1.6+(nearFence?.5:0), pushForce=14.8;
+  let swept=0;
+  for(const b of books){
+    if(!b.active||b.burning||b.pushCooldown>0)continue;
+    const dx=b.mesh.position.x-sweepCenter.x,dz=b.mesh.position.z-sweepCenter.z;
+    if(dx*dx+dz*dz>=sweepRadius*sweepRadius)continue;
+    b.vx+=forward.x*pushForce;b.vz+=forward.z*pushForce;
+    if(Math.max(Math.abs(b.x),Math.abs(b.z))>bookBound-1){
+      const distance=Math.hypot(b.x,b.z);
+      if(distance>0){b.vx-=b.x/distance*2.4;b.vz-=b.z/distance*2.4}
+    }
+    b.vy=3.5+Math.random()*2.5;
+    b.rotSpeedX=(Math.random()*2-1)*8;b.rotSpeedZ=(Math.random()*2-1)*8;
+    b.spin=(b.spin||0)+(Math.random()*2-1)*2.5;b.mesh.rotation.y+=(Math.random()-.5)*.08;
+    b.pushCooldown=.18;swept++;
+  }
+  if(swept)playSound(170,.14);
+}
+let toolHeld=false,swingTimer=0,repeatTimer=0,unlockRequested=false;
+function anyModalOpen(){return !ui.help.classList.contains('hidden')||!ui.settings.classList.contains('hidden')}
+function canPlay(){return started&&!anyModalOpen()&&ui.pause.classList.contains('hidden')}
+function triggerSwing(){if(!canPlay())return;swingTimer=.25;sweepBooks()}
+function updateSwing(dt,active){
+  swingTimer=Math.max(0,swingTimer-dt);
+  if(!active){toolHeld=false;repeatTimer=0;swingTimer=0;return 0}
+  if(toolHeld){repeatTimer-=dt;if(repeatTimer<=0){triggerSwing();repeatTimer+=.3}}
+  return swingTimer>0?Math.sin(Math.PI*(1-swingTimer/.25)):0;
+}
+function enterPointerLock(){
+  if(!canPlay()||!canvas.requestPointerLock)return;
+  const request=canvas.requestPointerLock();
+  if(request&&request.catch)request.catch(()=>say('滑鼠鎖定不可用，可按住右鍵拖曳轉動視角'));
+}
+function togglePointerLock(){
+  if(document.pointerLockElement===canvas){unlockRequested=true;document.exitPointerLock()}
+  else enterPointerLock();
+}
+function updateLook(dx,dy){
+  const sensitivity=.002*cameraSettings.sensitivity*(cameraSettings.motionComfort?.8:1),invert=cameraSettings.invertY?-1:1;
+  yaw-=dx*sensitivity;
+  const minPitch=viewMode==='first'?-1.35:-1.1,maxPitch=viewMode==='first'?1.35:-.15;
+  pitch=THREE.MathUtils.clamp(pitch-dy*sensitivity*invert,minPitch,maxPitch);
+}
+canvas.addEventListener('mousedown',e=>{
+  if(!canPlay())return;
+  if(e.button===0){e.preventDefault();toolHeld=true;repeatTimer=.3;triggerSwing()}
+  else if(e.button===2&&document.pointerLockElement!==canvas){
+    e.preventDefault();lookDragging=true;lastPointerX=e.clientX;lastPointerY=e.clientY;
+  }
+});
+document.addEventListener('mousemove',e=>{
+  if(!(e.buttons&2))lookDragging=false;
+  if(!(e.buttons&1))toolHeld=false;
+  if(!canPlay())return;
+  if(document.pointerLockElement===canvas)updateLook(e.movementX,e.movementY);
+  else if(lookDragging){
+    updateLook(e.clientX-lastPointerX,e.clientY-lastPointerY);
+    lastPointerX=e.clientX;lastPointerY=e.clientY;
+  }
+});
+document.addEventListener('mouseup',e=>{if(e.button===0)toolHeld=false;if(e.button===2)lookDragging=false});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('blur',()=>{toolHeld=false;lookDragging=false;for(const key of Object.keys(keys))keys[key]=false});
+document.addEventListener('pointerlockchange',()=>{
+  const locked=document.pointerLockElement===canvas;
+  canvas.style.cursor=locked?'none':'crosshair';lookDragging=false;
+  $('#lock-view').textContent=locked?'🔓 解除鎖定 [L]':'🔒 鎖定視角 [L]';
+  if(locked)ui.pause.classList.add('hidden');
+  else if(!unlockRequested&&started&&!anyModalOpen())ui.pause.classList.remove('hidden');
+  unlockRequested=false;
+});
+$('#lock-view').addEventListener('click',togglePointerLock);
+$('#resume').addEventListener('click',()=>ui.pause.classList.add('hidden'));
+$('#pause-settings').addEventListener('click',()=>{ui.pause.classList.add('hidden');ui.settings.classList.remove('hidden');renderBindings()});
+function playSound(frequency,duration){if(cameraSettings.masterVolume===0||cameraSettings.sfxVolume===0)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audioContext)audioContext=new AC();if(audioContext.state==='suspended')audioContext.resume();const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type='sine';osc.frequency.value=frequency;gain.gain.setValueAtTime(.045*cameraSettings.masterVolume*cameraSettings.sfxVolume,audioContext.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);osc.connect(gain);gain.connect(audioContext.destination);osc.start();osc.stop(audioContext.currentTime+duration)}let burnHudDirty=false;
+const charColor=new THREE.Color(0x211916), instanceColor=new THREE.Color();
+function awardBurned(count){
+  const amount=count*cameraSettings.incomeMultiplier*level+coinRemainder;
+  const payout=Math.floor(amount+1e-8);coinRemainder=amount-payout;
+  state.coins+=payout;state.burned=Math.min(BOOK_COUNT,state.burned+count);burnHudDirty=true;
+}
+function beginBurn(b){
+  if(!b.active||b.burning)return;
+  b.burning=true;b.burnTime=0;b.vx=0;b.vy=0;b.vz=0;b.spin=0;b.rotSpeedX=0;b.rotSpeedZ=0;
+  awardBurned(1);emitEmbers();
+}
+function formatLevelTime(seconds){
+  const total=Math.floor(seconds),minutes=Math.floor(total/60),secs=total%60;
+  return String(minutes).padStart(2,'0')+':'+String(secs).padStart(2,'0');
+}
+function flushBurnEvents(){
+  if(!burnHudDirty)return;
+  burnHudDirty=false;hud();
+  if(started&&state.burned>=BOOK_COUNT){
+    started=false;
+    document.querySelector('#complete-stats').textContent=
+      '第 '+level+' 關　通關時間 '+formatLevelTime(levelElapsed)+'　焚燒總本數 '+state.burned;
+    document.querySelector('#next-level-info').textContent=
+      '下一關 '+(BOOK_COUNT+200)+' 本書　金幣倍率 '+((level+1)*cameraSettings.incomeMultiplier)+'×';
+    document.querySelector('#complete').classList.remove('hidden');
+    celebrateFire();document.querySelector('#next-level').focus();
+    if(document.pointerLockElement===canvas)document.exitPointerLock();
+  }
+}
+function action(){
+  if(!canPlay())return;
+  const atFire=Math.hypot(playerPos.x-firePos.x,playerPos.z-firePos.z)<2.65;
+  if(atFire&&state.bag>0){
+    const count=state.bag;state.bag=0;awardBurned(count);emitEmbers(16);playSound(260,.24);
+    say(`🔥 燒掉 ${count} 本`);flushBurnEvents();return;
+  }
+  const pickupRadius=atFire?Math.max(state.scoop,4.2):state.scoop;
+  const nearby=books.filter(b=>b.active&&!b.burning&&Math.hypot(b.mesh.position.x-playerPos.x,b.mesh.position.z-playerPos.z)<pickupRadius)
+    .sort((a,b)=>Math.hypot(a.mesh.position.x-playerPos.x,a.mesh.position.z-playerPos.z)-Math.hypot(b.mesh.position.x-playerPos.x,b.mesh.position.z-playerPos.z));
+  if(state.bag<state.capacity&&nearby.length){
+    const take=Math.min(state.capacity-state.bag,10);
+    for(const b of nearby.slice(0,take)){b.active=false;state.bag++}playSound(620,.07);hud();return;
+  }
+  say(state.bag>=state.capacity?'書袋滿了，去營火旁燒掉書本':atFire?'火堆周圍沒有可撿的書':'再靠近一點才能撿書');
+}
+let helpClosing=false,helpCameraPosition=null,helpCameraRotation=null;
+function beginGame(){
+
+  levelElapsed=0;ui.help.classList.add('hidden');started=true;state.bag=0;state.burned=0;state.coins=cameraSettings.startMoney;playerPos.set(0,0,0);yaw=0;playerMesh.position.copy(playerPos);playerMesh.rotation.set(0,0,0);pitch=THREE.MathUtils.clamp(pitch,viewMode==='first'?-1.35:-1.1,viewMode==='first'?1.35:-.15);rake.visible=true;last=performance.now();hud()
+  if(viewMode==='third'){
+    const horizontal=8*Math.cos(pitch);
+    camera.position.set(playerPos.x+Math.sin(yaw)*horizontal,1.3-8*Math.sin(pitch),playerPos.z+Math.cos(yaw)*horizontal);
+    camera.lookAt(playerPos.x,1.3,playerPos.z);
+  }
+}
+function openHelp(){
+  if(!started||helpClosing)return;
+  helpCameraPosition=camera.position.clone();helpCameraRotation=camera.quaternion.clone();
+  toolHeld=false;swingTimer=0;repeatTimer=0;lookDragging=false;
+  for(const key of Object.keys(keys))keys[key]=false;
+  $('#start').textContent='▶ 繼續遊戲';
+  ui.help.classList.remove('hidden');
+  if(document.pointerLockElement===canvas)document.exitPointerLock();
+  $('#start').focus();
+}
+function closeHelp(){
+  if(helpClosing)return;
+  helpClosing=true;ui.help.classList.add('is-closing');
+  const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?0:220;
+  setTimeout(()=>{
+    ui.help.classList.add('hidden');ui.help.classList.remove('is-closing');helpClosing=false;
+    if(!started)beginGame();
+    else if(helpCameraPosition&&helpCameraRotation){
+      camera.position.copy(helpCameraPosition);camera.quaternion.copy(helpCameraRotation);
+    }
+    helpCameraPosition=null;helpCameraRotation=null;
+    document.activeElement?.blur();
+  },delay);
+}
+$('#start').addEventListener('click',closeHelp);
+$('#help-open').addEventListener('click',openHelp);
+$('#next-level').addEventListener('click',()=>{
+  level++;BOOK_COUNT+=200;levelElapsed=0;state.burned=0;state.bag=0;burnHudDirty=false;
+  resizeBookMeshes();populateBooks();syncBooks();
+  playerPos.set(0,0,0);yaw=0;pitch=-.436;playerMesh.position.copy(playerPos);playerMesh.rotation.set(0,0,0);
+  toolHeld=false;swingTimer=0;repeatTimer=0;lookDragging=false;
+  for(const key of Object.keys(keys))keys[key]=false;
+  celebrationMesh.visible=false;
+  document.querySelector('#complete').classList.add('hidden');started=true;hud();
+});
+$('#camera').addEventListener('click',toggleView);$('#settings-open').addEventListener('click',()=>{ui.settings.classList.remove('hidden');renderBindings();if(document.pointerLockElement===canvas)document.exitPointerLock()});$('#settings-close').addEventListener('click',()=>ui.settings.classList.add('hidden'));$('#look-sensitivity').addEventListener('input',e=>cameraSettings.sensitivity=Number(e.target.value));$('#invert-y').addEventListener('change',e=>cameraSettings.invertY=e.target.checked);$('#motion-comfort').addEventListener('change',e=>cameraSettings.motionComfort=e.target.checked);
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(!ui.help.classList.contains('hidden')){if(k==='escape'&&started&&!e.repeat)closeHelp();return}if(rebindAction){if(k!=='escape'&&!k.startsWith('arrow')&&e.code!=='Tab')bindings[rebindAction]=k;rebindAction=null;document.querySelector('#bind-hint').textContent='點按右側按鈕，再按下要指定的新按鍵。';renderBindings();return}keys[k]=true;keys[e.code]=true;if(e.code==='KeyL'&&!e.repeat&&started){e.preventDefault();togglePointerLock()}if(k===bindings.action&&!e.repeat)action();if(k===bindings.camera&&!e.repeat)toggleView();if(k==='escape'){ui.settings.classList.add('hidden');if(started&&document.pointerLockElement!==canvas)ui.pause.classList.remove('hidden')}});window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;keys[e.code]=false});window.addEventListener('resize',resize);function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}resize();hud();
+const clock=new THREE.Clock(),target=new THREE.Vector3(),desired=new THREE.Vector3(),moveDir=new THREE.Vector3(),forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));document.addEventListener('visibilitychange',()=>clock.getDelta());
+function animate(){
+  requestAnimationFrame(animate);
+  const rawDt=clock.getDelta(),dt=Math.min(rawDt,.05);
+  const moving=started&&!anyModalOpen()&&ui.pause.classList.contains('hidden');
+  if(moving&&!document.hidden)levelElapsed+=rawDt;
+  const frameX=playerPos.x,frameZ=playerPos.z;
+  if(moving&&viewMode==='first'){
+    const left=keys.KeyA||keys[bindings.left]||keys.arrowleft;
+    const rightTurn=keys.KeyD||keys[bindings.right]||keys.arrowright;
+    yaw+=((left?1:0)-(rightTurn?1:0))*turnSpeed*dt;
+  }
+  forward.set(-Math.sin(yaw),0,-Math.cos(yaw));right.set(Math.cos(yaw),0,-Math.sin(yaw));
+  if(moving){
+    moveDir.set(0,0,0);
+    if(viewMode==='first'){
+      if(keys.KeyW||keys[bindings.forward]||keys.arrowup)moveDir.add(forward);
+      if(keys.KeyS||keys[bindings.backward]||keys.arrowdown)moveDir.sub(forward);
+    }else{
+      if(keys[bindings.forward]||keys.arrowup)moveDir.add(forward);
+      if(keys[bindings.backward]||keys.arrowdown)moveDir.sub(forward);
+      if(keys[bindings.right]||keys.arrowright)moveDir.add(right);
+      if(keys[bindings.left]||keys.arrowleft)moveDir.sub(right);
+    }
+    if(moveDir.lengthSq()>0){
+      moveDir.normalize();playerPos.addScaledVector(moveDir,moveSpeed*dt);
+      playerPos.x=THREE.MathUtils.clamp(playerPos.x,-playerBound,playerBound);
+      playerPos.z=THREE.MathUtils.clamp(playerPos.z,-playerBound,playerBound);
+      if(viewMode==='third'&&!toolHeld&&Math.hypot(playerPos.x-frameX,playerPos.z-frameZ)>1e-6){
+        const desiredYaw=Math.atan2(moveDir.x,moveDir.z);
+        const turn=Math.atan2(Math.sin(desiredYaw-playerMesh.rotation.y),Math.cos(desiredYaw-playerMesh.rotation.y));
+        playerMesh.rotation.y+=turn*Math.min(1,dt*10);
+      }
+      legs.forEach((leg,i)=>leg.rotation.x=Math.sin(clock.elapsedTime*9+i*Math.PI)*.42);
+    }else legs.forEach(leg=>leg.rotation.x*=Math.max(0,1-dt*8));
+    resolveFireCollision();
+  }
+  const walking=moving&&Math.hypot(playerPos.x-frameX,playerPos.z-frameZ)>1e-5;
+  playerMesh.position.copy(playerPos);
+  const showingHelp=!ui.help.classList.contains('hidden');
+  if(showingHelp){
+    const orbit=clock.elapsedTime*.075+.55;
+    camera.position.set(Math.sin(orbit)*18,12.5,Math.cos(orbit)*18);camera.lookAt(0,.7,0);
+  }else if(viewMode==='first'){camera.position.set(playerPos.x,1.7,playerPos.z);camera.rotation.set(pitch,yaw,0,'YXZ')}
+  const swingPulse=updateSwing(dt,moving);
+  if(showingHelp){
+  playerMesh.visible=true;rake.visible=true;fpRakeGroup.visible=false;updateThirdPersonRake(0);
+}else if(viewMode==='first'){
+  playerMesh.visible=false;rake.visible=false;fpRakeGroup.visible=true;
+  updateFirstPersonRake(walking,clock.elapsedTime);
+}else{playerMesh.visible=true;rake.visible=true;fpRakeGroup.visible=false;const shoulderY=1.3,radius=8,horizontal=radius*Math.cos(pitch);desired.set(playerPos.x+Math.sin(yaw)*horizontal,shoulderY-radius*Math.sin(pitch),playerPos.z+Math.cos(yaw)*horizontal);const cameraBound=FENCE_POS-.4;
+desired.x=THREE.MathUtils.clamp(desired.x,-cameraBound,cameraBound);
+desired.z=THREE.MathUtils.clamp(desired.z,-cameraBound,cameraBound);
+const safeHorizontal=Math.hypot(desired.x-playerPos.x,desired.z-playerPos.z);
+desired.y+=Math.max(0,horizontal-safeHorizontal)*.6;
+camera.position.lerp(desired,Math.min(1,dt*(cameraSettings.motionComfort?7:14)));
+camera.position.x=THREE.MathUtils.clamp(camera.position.x,-cameraBound,cameraBound);
+camera.position.z=THREE.MathUtils.clamp(camera.position.z,-cameraBound,cameraBound);
+camera.lookAt(playerPos.x,shoulderY,playerPos.z)}if(viewMode==='third'&&!showingHelp)updateThirdPersonRake(swingPulse);let burnColorsChanged=false;
+if(moving||!document.querySelector('#complete').classList.contains('hidden')){
+for(const b of books){
+  if(!b.active)continue;
+  if(b.burning){
+    b.burnTime+=dt;const progress=Math.min(1,b.burnTime/BURN_DURATION);
+    b.mesh.scale.setScalar(Math.max(.001,1-progress));
+    const charAmount=Math.min(1,progress*6);
+    covers.setColorAt(b.index,instanceColor.setHex(bookColors[b.index%bookColors.length]).lerp(charColor,charAmount));
+    pages.setColorAt(b.index,instanceColor.setHex(0xf4efe6).lerp(charColor,charAmount));burnColorsChanged=true;
+    if(progress>=1){b.active=false;b.burning=false;burnHudDirty=true}
+    continue;
+  }
+  b.pushCooldown=Math.max(0,b.pushCooldown-dt);
+  const toFireX=firePos.x-b.x,toFireZ=firePos.z-b.z,fireDist=Math.hypot(toFireX,toFireZ);
+  if(fireDist>1e-6&&fireDist<FIRE_PULL_RADIUS){
+    const pull=(4+6*(1-fireDist/FIRE_PULL_RADIUS))*dt;
+    b.vx+=toFireX/fireDist*pull;b.vz+=toFireZ/fireDist*pull;
+  }
+  b.x+=b.vx*dt;b.z+=b.vz*dt;
+  if(b.y>b.baseY||b.vy>0){
+    b.vy-=14*dt;b.y+=b.vy*dt;
+    b.mesh.rotation.x+=b.rotSpeedX*dt;b.mesh.rotation.z+=b.rotSpeedZ*dt;
+    if(b.y<=b.baseY){b.y=b.baseY;b.vy=0;b.rotSpeedX=0;b.rotSpeedZ=0;b.mesh.rotation.x=0;b.mesh.rotation.z=0}
+  }
+  b.mesh.position.y=b.y;
+  resolveFenceCollision(b);
+  b.mesh.position.x=b.x;b.mesh.position.z=b.z;
+  const friction=Math.pow(.90,dt*60);b.vx*=friction;b.vz*=friction;
+  if(Math.abs(b.vx)<.04)b.vx=0;if(Math.abs(b.vz)<.04)b.vz=0;
+  if(Math.abs(b.spin||0)>.01){b.mesh.rotation.y+=b.spin*dt;b.spin*=friction}else b.spin=0;
+  if(started&&b.y<3.2&&Math.hypot(b.x-firePos.x,b.z-firePos.z)<FIRE_RADIUS)beginBurn(b);
+}
+}
+if(burnColorsChanged){covers.instanceColor.needsUpdate=true;pages.instanceColor.needsUpdate=true}
+if(moving)separateBooks(dt);
+flushBurnEvents();updateFireParticles(dt);updateCelebration(dt);
+fire.rotation.y=Math.sin(clock.elapsedTime*1.8)*.12;fire.scale.y=.9+Math.sin(clock.elapsedTime*3.1)*.1;fireLight.intensity=3+Math.sin(clock.elapsedTime*4)*.5+Math.sin(clock.elapsedTime*11)*.3;syncBooks();renderer.render(scene,camera)}requestAnimationFrame(animate);</script></body></html>
